@@ -73,6 +73,7 @@
   .sec{margin-top:16px}
   .row2{grid-template-columns:2fr 1fr}
   .row3{grid-template-columns:1fr 1fr}
+  .row4{grid-template-columns:1fr 1.25fr 1fr}
   /* month-on-month strip */
   .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
   .mc{all:unset;cursor:pointer;background:var(--panel2);border:1px solid transparent;border-radius:14px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -88,7 +89,7 @@
   .mini i{display:block;height:100%;background:var(--g-pur)}
   .mc .mf{font-size:11px;color:var(--dim)}
   /* brand cards */
-  .bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
   .bc{all:unset;cursor:pointer;background:var(--panel2);border:1px solid transparent;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
   .bc:hover{border-color:var(--lav)}
   .bc.on{border-color:var(--or)}
@@ -97,6 +98,17 @@
   .bc .bs{font-size:12px;color:var(--dim)}
   .share{height:4px;border-radius:999px;background:var(--grey);overflow:hidden}
   .share i{display:block;height:100%;background:var(--g-teal)}
+  /* department split (inside brand cards and the Departments card) */
+  .split{display:flex;height:6px;border-radius:999px;overflow:hidden;background:var(--grey);gap:1px;margin-top:2px}
+  .split i{display:block;height:100%;min-width:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);margin-top:2px}
+  .chips span{white-space:nowrap}
+  .chips span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;background:var(--c);vertical-align:0}
+  .chips b{font-weight:600;color:var(--fg)}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .bc .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;background:var(--c);vertical-align:0}
+  .fchip{all:unset;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:999px;background:var(--or-soft);color:var(--or2);font-weight:600;margin-left:6px}
+  .fchip:hover{background:rgba(124,108,242,.2)}
   svg text{font-family:inherit}
   .legend{display:flex;gap:16px;font-size:11px;color:var(--muted);margin-top:10px}
   .legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--c)}
@@ -139,7 +151,7 @@
   .health{margin-top:16px;font-size:12px;color:var(--dim);line-height:1.7}
   .health b{color:var(--muted);font-weight:500}
   #tip{position:fixed;pointer-events:none;background:#fff;color:var(--fg);box-shadow:var(--shadow);border:1px solid var(--line);padding:8px 10px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .12s;z-index:9}
-  @media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.row2,.row3{grid-template-columns:1fr}}
+  @media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.row2,.row3,.row4{grid-template-columns:1fr}}
   /* tablet & phone: sidebar becomes a top bar (was only below 760px, so tablets ran off the screen) */
   @media (max-width:1024px){
     .app{grid-template-columns:1fr}
@@ -200,18 +212,21 @@
       <div id="ta"></div>
     </section>
 
-    <section class="grid row2 sec">
-      <div class="card">
-        <h3>Brands <small id="brand-n">—</small></h3>
-        <div class="bgrid" id="brands"></div>
-      </div>
+    <section class="card sec">
+      <h3>Brands <small id="brand-n">—</small></h3>
+      <div class="bgrid" id="brands"></div>
+    </section>
+
+    <section class="card sec">
+      <h3>Departments <small id="dept-n">—</small></h3>
+      <div class="dgrid" id="depts"></div>
+    </section>
+
+    <section class="grid row4 sec">
       <div class="card">
         <h3>Status</h3>
         <div id="donut"></div>
       </div>
-    </section>
-
-    <section class="grid row3 sec">
       <div class="card"><h3>Team <small>done / total</small></h3><div class="bars" id="team"></div></div>
       <div class="card"><h3>DR types</h3><div id="type"></div></div>
     </section>
@@ -290,6 +305,26 @@
   const TEAM = {"nitesh":"Nitesh Luthria","ankita":"Ankita Kambli","ankita k":"Ankita Kambli","ankita s":"Ankita Sarmalkar",
     "gaurav":"Gaurav Pathade","sachin":"Sachin Bangal","sandrine":"Sandrine Monterio"};
   const fullName=n=>TEAM[n.toLowerCase().replace(/\s+/g," ")]||n;
+  /* Department (Function) column -> one clean name. Combined values ("BWA/PP") count under the first one. */
+  const DEPT_COLORS={"SM":"#7C6CF2","BWA":"#2FCFC0","PP":"#5B9DF0","Retail":"#B9A8F8","Brand":"#8EC1F7","Packaging":"#86DCCF",
+    "Event":"#E2A9EE","Video":"#9DA7F2","HR":"#B6BACD","WBG":"#CDD1E0","Other":"#DDDFEA","No department":"#ECEDF3"};
+  function normDept(s){
+    let t=(s||"").trim().toLowerCase(); if(!t) return "No department";
+    if(/molten/.test(t)){ t=t.replace(/molten/g,"").replace(/[()\-\/]/g," ").trim(); if(!t) return "Other"; }
+    if(/video/.test(t)) return "Video";
+    t=t.split(/[\/,]/)[0].trim();
+    if(t.startsWith("sm")) return "SM";
+    if(t.startsWith("bwa")) return "BWA";
+    if(t==="pp"||t==="pdp"||t.startsWith("pp ")) return "PP";
+    if(/ret(ai|ia)l/.test(t)) return "Retail";
+    if(t.startsWith("brand")) return "Brand";
+    if(t.startsWith("packaging")) return "Packaging";
+    if(t.startsWith("event")) return "Event";
+    if(t==="hr") return "HR";
+    if(t.startsWith("wbg")) return "WBG";
+    return "Other";
+  }
+  const deptColor=d=>DEPT_COLORS[d]||DEPT_COLORS.Other;
   const exitedBy=(name,y,m)=>TEAM_EXITS.some(x=>x.name.toLowerCase()===name.toLowerCase() && (y*12+m)>=(x.year*12+x.month));
 
   /* ---------- month tabs (already structured by build_data.py) ---------- */
@@ -302,7 +337,7 @@
       owners=owners.filter(o=>!exitedBy(o,year,tm) && !NOT_TEAM.includes(o.toLowerCase()));
       return {
         name:r.name, link:r.link, sheetRaised:pdate(r.raised), sheetDue:pdate(r.due), todo:(r.link||"").match(/\/todos\/(\d+)/)?.[1]||null, sheetStatus:normStatus(r.status), raised:pdate(r.raised), due:pdate(r.due),
-        brand:normBrand(r.brand), owners: owners.length?owners:["Not assigned"], orphaned: before>0&&owners.length===0,
+        brand:normBrand(r.brand), dept:normDept(r.dept), owners: owners.length?owners:["Not assigned"], orphaned: before>0&&owners.length===0,
         type: tab.hasType ? normType(r.type) : null, status:normStatus(r.status), tab:tabs.length
       };
     });
@@ -369,8 +404,10 @@
 
   /* ---------- state ---------- */
   let cur = tabs.length-1;   // -1 = all months
-  let brand = "All";
-  const byBrand = items => brand==="All" ? items : items.filter(i=>i.brand===brand);
+  let brand = "All", dept = "All";
+  const onlyDept = items => dept==="All" ? items : items.filter(i=>i.dept===dept);
+  const onlyBrand = items => brand==="All" ? items : items.filter(i=>i.brand===brand);
+  const byBrand = items => onlyDept(onlyBrand(items));   // brand AND department filter
   const periodItems = () => cur<0 ? ALL : tabs[cur].items;
 
   /* ---------- month nav (sidebar) ---------- */
@@ -391,6 +428,7 @@
   function drawBrandPills(){
     const f=$("brandf"); f.replaceChildren(); f.append(el("span","lab","Brand"));
     ["All",...BRANDS].forEach(b=>{const p=el("button","pill"+(b===brand?" on":""),b); p.type="button"; p.setAttribute("aria-pressed",b===brand); p.onclick=()=>{brand=b;render();}; f.append(p);});
+    if(dept!=="All"){ const c=el("button","fchip",dept+"  ✕"); c.type="button"; c.title="Clear department filter"; c.onclick=()=>{dept="All";render();}; f.append(c); }
   }
 
   function bars(host, groups){
@@ -434,22 +472,57 @@
       c.onclick=()=>{cur=i;render();};
       host.append(c);
     });
-    $("strip-n").textContent = (brand==="All"?"":brand+" · ")+"Click a month to see details";
+    $("strip-n").textContent = [brand,dept].filter(x=>x!=="All").map(x=>x+" · ").join("")+"Click a month to see details";
   }
 
-  /* ---------- brand cards ---------- */
+  /* stacked bar + top entries, e.g. SM 20 · BWA 15 · PP 10 · +2 more */
+  function splitView(items, keyFn, colorFn, top){
+    const wrap=el("div"); wrap.style.display="flex"; wrap.style.flexDirection="column"; wrap.style.gap="6px";
+    const g=groupBy(items,keyFn).sort((a,b)=>(a.k==="No department")-(b.k==="No department")||b.total-a.total);
+    const tot=items.length||1, bar=el("div","split"), chips=el("div","chips");
+    g.forEach(x=>{ const s=el("i"); s.style.width=(x.total/tot*100)+"%"; s.style.background=colorFn(x.k);
+      s.addEventListener("mousemove",e=>showTip(e,`${x.k}: ${x.total}`)); s.addEventListener("mouseleave",hideTip); bar.append(s); });
+    g.slice(0,top).forEach(x=>{ const sp=el("span"); sp.style.setProperty("--c",colorFn(x.k)); sp.append(document.createTextNode(x.k+" "), el("b",null,String(x.total))); chips.append(sp); });
+    if(g.length>top){ const more=g.slice(top); const sp=el("span",null,`+${more.length} more`); sp.style.setProperty("--c","transparent"); sp.title=more.map(x=>x.k+" "+x.total).join(" · "); chips.append(sp); }
+    wrap.append(bar, chips); return wrap;
+  }
+  const BRAND_COLORS=["#3A3C5A","#C3B5F8","#8EE6DA","#F2B8D8","#CDD1E0"];   // brands use different tones from departments
+  const brandColor=b=>BRAND_COLORS[Math.max(0,BRANDS.indexOf(b))%BRAND_COLORS.length];
+
+  /* ---------- brand cards (each with its department split) ---------- */
   function brandCards(){
     const host=$("brands"); host.replaceChildren();
-    const items=periodItems(); const tot=items.length||1;
+    const items=onlyDept(periodItems()); const tot=items.length||1;
     const g=groupBy(items,i=>i.brand).sort((a,b)=>(a.k==="No brand")-(b.k==="No brand"));
+    if(!g.length) host.append(el("div","empty","No DRs for this filter."));
     g.forEach(x=>{
       const c=el("button","bc"+(x.k===brand?" on":"")); c.type="button";
       const sh=el("div","share"), s=el("i"); s.style.width=pct(x.total,tot)+"%"; sh.append(s);
+      const mine=items.filter(i=>i.brand===x.k);
       c.append(el("span","bn",x.k), el("span","bv",String(x.total)), sh, el("span","bs",`${pct(x.total,tot)}% of DRs · ${pct(x.done,x.total)}% done`));
+      if(dept==="All") c.append(splitView(mine,i=>i.dept,deptColor,3));
       c.onclick=()=>{brand = brand===x.k ? "All" : x.k; render();};
       host.append(c);
     });
-    $("brand-n").textContent = "Click a brand to filter";
+    $("brand-n").textContent = (dept==="All"?"":dept+" only · ")+"Click a brand to filter";
+  }
+
+  /* ---------- department cards (each with its brand split) ---------- */
+  function deptCards(){
+    const host=$("depts"); host.replaceChildren();
+    const items=onlyBrand(periodItems()); const tot=items.length||1;
+    const g=groupBy(items,i=>i.dept).sort((a,b)=>(a.k==="No department")-(b.k==="No department")||b.total-a.total);
+    if(!g.length) host.append(el("div","empty","No DRs for this filter."));
+    g.forEach(x=>{
+      const c=el("button","bc"+(x.k===dept?" on":"")); c.type="button";
+      const name=el("span","bn"); const d=el("i","dot"); d.style.setProperty("--c",deptColor(x.k)); name.append(d, document.createTextNode(x.k));
+      const sh=el("div","share"), s=el("i"); s.style.width=pct(x.total,tot)+"%"; s.style.background=deptColor(x.k); sh.append(s);
+      c.append(name, el("span","bv",String(x.total)), sh, el("span","bs",`${pct(x.total,tot)}% of DRs · ${pct(x.done,x.total)}% done`+(x.od?` · ${x.od} late`:"")));
+      if(brand==="All") c.append(splitView(items.filter(i=>i.dept===x.k),i=>i.brand,brandColor,3));
+      c.onclick=()=>{dept = dept===x.k ? "All" : x.k; render();};
+      host.append(c);
+    });
+    $("dept-n").textContent = (brand==="All"?"":brand+" only · ")+"Click a department to filter";
   }
 
   /* ---------- donut ---------- */
@@ -545,7 +618,7 @@
     const all = cur<0, t = all?null:tabs[cur];
     const items = byBrand(periodItems());
     const label = all ? "All months" : cap(t.name)+" "+t.y;
-    const h1=$("mname"); h1.replaceChildren(document.createTextNode(label)); if(brand!=="All") h1.append(el("span","b"," · "+brand));
+    const h1=$("mname"); h1.replaceChildren(document.createTextNode(label)); if(brand!=="All") h1.append(el("span","b"," · "+brand)); if(dept!=="All") h1.append(el("span","b"," · "+dept));
 
     const tot=items.length, dn=items.filter(isDone).length, op=items.filter(isOpen), od=items.filter(isOD), scr=items.filter(isScr).length;
     $("k-total-h").textContent = "Total DRs";
@@ -567,7 +640,7 @@
     $("headline").textContent = !tot ? "No DRs for this filter." :
       `${dn} of ${tot} DRs done (${pct(dn,tot)}%). ` + (od.length ? `${od.length} ${od.length>1?"are":"is"} late.` : op.length ? `${op.length} pending, none late.` : "Nothing pending.");
 
-    strip(); turnaround(items); brandCards(); donut(items);
+    strip(); turnaround(items); brandCards(); deptCards(); donut(items);
     bars($("team"), groupBy(items,i=>i.owners));
 
     const th=$("type"); th.replaceChildren();

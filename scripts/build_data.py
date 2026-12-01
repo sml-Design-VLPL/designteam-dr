@@ -13,7 +13,7 @@ they were, so one failed download never wipes a month.
 
 What is read in each tab:
   - Header row whose first cell is "Task". Columns found by name: Assigned To, Due On, Status,
-    Details (New/Adapt/Changes) -> type, "DR Raised on" (optional) -> raised.
+    Details (New/Adapt/Changes) -> type, Department (Function) -> dept, "DR Raised on" (optional) -> raised.
   - A row with only a date in column A is a day divider: the rows under it were raised that day.
   - Task cell = DR name, its hyperlink = Basecamp to-do.
 Tabs skipped (never published): Packaging, Incomplete DR, and any tab without a "Task" header.
@@ -84,10 +84,10 @@ def parse_month(path):
                 if any(h.startswith(k) for k in keys):
                     return i
             return -1
-        iA, iD, iS, iT, iR = ix("assigned to"), ix("due on", "due"), ix("status"), ix("details"), ix("dr raised on")
+        iA, iD, iS, iT, iR, iF = ix("assigned to"), ix("due on", "due"), ix("status"), ix("details"), ix("dr raised on"), ix("department")
         brand = BRAND_NAMES.get(tab.upper(), tab)
         current_day = None
-        for r in ws.iter_rows(min_row=hdr_row + 1, max_col=max(iA, iD, iS, iT, iR) + 1):
+        for r in ws.iter_rows(min_row=hdr_row + 1, max_col=max(iA, iD, iS, iT, iR, iF) + 1):
             g = lambda i: r[i].value if 0 <= i < len(r) else None
             a = r[0].value
             if day(a) and not any(txt(g(i)) for i in (iA, iD, iT) if i >= 0):
@@ -104,6 +104,7 @@ def parse_month(path):
                 "due": day(g(iD)).isoformat() if day(g(iD)) else None,
                 "brand": brand, "assigned": txt(g(iA)),
                 "type": txt(g(iT)) or None, "status": txt(g(iS)),
+                "dept": txt(g(iF)) or None,
             })
     return rows
 

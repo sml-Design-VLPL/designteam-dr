@@ -32,6 +32,10 @@ One-page dashboard of the Design Team's DRs (deliverable requests), built from t
   On Hold → On hold; Incomplete Brief / awaiting for DR → Waiting; Pending or blank → Not started.
   (Mapping is `normStatus` in `index.html`.)
 - A DR is Done if the sheet OR Basecamp says so; created/due/closed dates come from Basecamp, sheet as fallback.
+- Departments: `Department (Function)` column → `dept` in data.js. The page cleans it with `normDept` in `index.html`
+  (Retial/EBO Retail → Retail, PDP → PP, "BWA/PP" → first name, SM Video/CGI Video → Video, blank → "No department").
+  Brands section shows each brand's department split; the Departments section shows each department's brand split.
+  Clicking a department filters the whole page; it combines with the brand filter.
 - "All months" counts each DR once (by Basecamp to-do), at its latest status.
 - Counts per month as of 11 Nov 2026: Jan 360, Feb 346, Mar 365, Apr 313, May 327, Jun 275, Jul 301,
   Aug 403, Sep 365, Oct 438, Nov 92 (in progress).
